@@ -37,7 +37,7 @@ select#sample{width:100%;margin:12px 0 16px}#detail{border-top:2px solid var(--i
 #detail p{margin:14px 0}.warn{color:#863600;font-weight:bold}footer{border-top:1px solid var(--ink);margin-top:40px;padding-top:14px}
 [hidden]{display:none!important}@media(max-width:680px){body{padding:20px 18px 45px}article{grid-template-columns:1fr;gap:6px}.bar label{min-width:127px}nav{gap:16px}nav button{font-size:15px}.meta{gap:16px}.meta span{flex-basis:43%}}
 </style></head><body>
-<header>박주이 · 정책연구 도구<span>budget-review-open / 0.3.0</span></header>
+<header>박주이 · 정책연구 도구<span>budget-review-open / 0.4.0</span></header>
 <h1>국회 예결산 검토 사례 찾기</h1>
 <p>2022~2026년 검토 항목을 찾고 19개 부의 표에서 계산을 다시 확인합니다.</p>
 <p class="notice">@notice@</p>

@@ -6,9 +6,9 @@
 
 국회 예산안과 결산 검토보고서에서 **검토 근거를 찾고, 표의 숫자를 다시 계산하고, 추가 확인이 필요한 쟁점을 정리**하는 Claude Code 플러그인입니다. Python 3.10 이상에서는 가입이나 API 키 없이 검색과 검산을 실행할 수 있습니다.
 
-[새 결산 보고서 2권 재검증](docs/holdout.md) · [수집과 독립 검토](docs/collection.md) · [기존 검증](docs/judgment-results.md) · [실제 R&D 검토 사례](docs/field-notes.md) · [부처별 검증 결과](docs/results.md) · [입력 방법](docs/usage.md) · [원문 찾기](docs/sources.md) · [배포본](https://github.com/parkjui92/budget-review-open/releases)
+[여섯 관점으로 검토하기](docs/panel.md) · [상임위 보고서 비교 결과](docs/panel-results.md) · [기존 결산 보고서 2권 재검증](docs/holdout.md) · [수집과 독립 검토](docs/collection.md) · [기존 검증](docs/judgment-results.md) · [실제 R&D 검토 사례](docs/field-notes.md) · [부처별 검증 결과](docs/results.md) · [입력 방법](docs/usage.md) · [원문 찾기](docs/sources.md) · [배포본](https://github.com/parkjui92/budget-review-open/releases)
 
-**설치 없이 보기**　[오프라인 검색·검산 화면 내려받기](https://github.com/parkjui92/budget-review-open/releases/download/v0.3.0/budget-review-open-cases.html) · [플러그인 ZIP](https://github.com/parkjui92/budget-review-open/releases/download/v0.3.0/budget-review-open-v0.3.0.zip)
+**설치 없이 보기**　[오프라인 검색·검산 화면 내려받기](https://github.com/parkjui92/budget-review-open/releases/download/v0.4.0/budget-review-open-cases.html) · [플러그인 ZIP](https://github.com/parkjui92/budget-review-open/releases/download/v0.4.0/budget-review-open-v0.4.0.zip)
 
 HTML 파일을 내려받아 브라우저에서 열면 외부 서버에 연결하지 않고 검색할 수 있습니다. 직접 생성하려면 저장소에서 `python3 scripts/explorer.py > cases.html`을 실행합니다.
 
@@ -40,7 +40,7 @@ Claude Code에서 두 명령을 차례로 실행합니다.
 /budget-review-open:settlement-review 2025년 결산 예제에서 잔차가 남은 표와 대시가 있는 표를 나눠 줘.
 ```
 
-검산, 법적 근거, 성과지표, 초안 작성 전용 스킬도 포함합니다. [스킬 10개](skills)와 [검토 역할 6개](agents)를 필요에 따라 사용합니다. 각 역할은 원문을 읽고 의견을 반환하며 파일 변경이나 외부 발송을 하지 않습니다.
+검산, 법적 근거, 성과지표, 초안 작성 전용 스킬도 포함합니다. [스킬 11개](skills)와 [검토 역할 6개](agents)를 필요에 따라 사용합니다. 각 역할은 원문을 읽고 의견을 반환하며 파일 변경이나 외부 발송을 하지 않습니다.
 
 ## 터미널에서 바로 실행
 
@@ -54,6 +54,10 @@ python3 scripts/policy_compare.py
 python3 scripts/holdout.py
 python3 -m unittest discover -s tests
 ```
+
+## 여섯 관점 검토
+
+재정·정책·사업관리·법령·성과·반론을 별도 세션에서 검토한 뒤 근거 행과 조치의 상충 여부를 대조합니다. 2025회계연도 중소벤처기업부 결산 8개 사업의 요구 20개 중 단일 초안에서는 6개 일치·5개 부분 일치, 여섯 관점 검토에서는 7개 일치·10개 부분 일치였습니다. [한계와 보완 결과](docs/panel-results.md)를 함께 보세요.
 
 ## 새 보고서에서 확인한 효과와 한계
 

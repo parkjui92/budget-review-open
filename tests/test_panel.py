@@ -8,7 +8,7 @@ import panel
 
 class PanelTests(unittest.TestCase):
     def setUp(self):
-        self.cases={"x":{"facts":{"L3":"현액 120","L7":"이월 40"}}}
+        self.cases={"x":{"title":"시범","year":"2025","facts":{"L3":"현액 120","L7":"이월 40"}}}
         self.files={r:f"x|L3|유지|현액 120|{r} 검토|확인 전" for r in panel.ROLES}
         self.marks={("x",r):("유보","추가 자료") for r in panel.ROLES}
 
@@ -47,3 +47,13 @@ class PanelTests(unittest.TestCase):
         prompts=[panel.prompt(self.cases,r) for r in panel.ROLES]
         self.assertEqual(len(set(prompts)),6)
         self.assertEqual(len({t.splitlines()[-1] for t in prompts}),1)
+
+    def test_followup(self):
+        result=panel.reconcile(self.cases,self.files,self.marks)
+        self.assertEqual(result["results"]["x"]["uncited"],["L7"])
+        self.assertIn('"missing": ["L7"]',panel.followup(result))
+        self.assertNotIn("finance 검토",panel.followup(result))
+        self.marks["x","law"]=("확인","예외 확인")
+        result=panel.reconcile(self.cases,self.files,self.marks)
+        self.assertEqual(result["results"]["x"]["requests"],["예외 확인"])
+        self.assertEqual(result["results"]["x"]["accepted"],[])
