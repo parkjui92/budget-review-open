@@ -1,0 +1,62 @@
+# 예결산 검토 공개판 · budget-review-open
+
+> **이 공개판은 국회 의정연수원에서 실제 실시한 교육 및 당시 사용한 교육용 플러그인과 별도로 개발했습니다. 국회가 제작·인증·추천한 공식 도구가 아닙니다.**
+>
+> 교육 당시의 강의안·실습·교재·플러그인을 재현하거나 배포하지 않습니다. 이 저장소는 박주이의 독립 연구 프로젝트입니다.
+
+국회 예산안과 결산 검토보고서에서 **검토 근거를 찾고, 표의 숫자를 다시 계산하고, 추가 확인이 필요한 쟁점을 정리**하는 Claude Code 플러그인입니다. Python 3.10 이상에서는 가입이나 API 키 없이 검색과 검산을 실행할 수 있습니다.
+
+[실제 R&D 검토 사례](docs/field-notes.md) · [부처별 검증 결과](docs/results.md) · [입력 방법](docs/usage.md) · [원문 찾기](docs/sources.md) · [배포본](https://github.com/parkjui92/budget-review-open/releases)
+
+**설치 없이 보기**　[오프라인 검색·검산 화면 내려받기](https://github.com/parkjui92/budget-review-open/releases/download/v0.1.0/budget-review-open-cases.html) · [플러그인 ZIP](https://github.com/parkjui92/budget-review-open/releases/download/v0.1.0/budget-review-open-v0.1.0.zip)
+
+HTML 파일을 내려받아 브라우저에서 열면 외부 서버에 연결하지 않고 검색할 수 있습니다. 직접 생성하려면 저장소에서 `python3 scripts/explorer.py > cases.html`을 실행합니다.
+
+## 어떤 질문에 답할 수 있나요?
+
+| 검토 질문 | 먼저 확인할 자료 |
+|---|---|
+| 개인기초연구의 예산안이 18.9% 늘어나는 근거는 무엇인가? | 2026년도 예산안 검토보고 부처별 Ⅱ 314쪽부터. 전년 본예산과 증감액, 과제 선정 일정 |
+| 연구비 관리사업의 집행률이 100%면 정산금도 모두 회수됐는가? | 2025회계연도 결산 검토보고 부처별 Ⅱ 416쪽부터. 집행표와 과제 종료 후 회수 내역을 따로 검토 |
+| 결산표의 현액과 집행·이월·불용 합계가 다르면 어떻게 판단하는가? | [잔차가 남은 실제 사례](docs/results.md)에서 표의 범위·주석·단위 확인 |
+
+## 설치
+
+Claude Code에서 두 명령을 차례로 실행합니다.
+
+```text
+/plugin marketplace add parkjui92/budget-review-open
+/plugin install budget-review-open@budget-review-open
+```
+
+설치한 뒤 다음과 같이 요청합니다.
+
+```text
+/budget-review-open:precedent-search 과기정통부 개인기초연구의 선행 검토 쪽을 찾아 줘.
+/budget-review-open:budget-review 예제에서 개인기초연구만 보고 전년 기준액과 증감률을 검산해 줘.
+/budget-review-open:settlement-review 2025년 결산 예제에서 잔차가 남은 표와 대시가 있는 표를 나눠 줘.
+```
+
+검산, 법적 근거, 성과지표, 초안 작성 전용 스킬도 포함합니다. [스킬 7개](skills)와 [검토 역할 6개](agents)를 필요에 따라 사용합니다. 각 역할은 원문을 읽고 의견을 반환하며 파일 변경이나 외부 발송을 하지 않습니다.
+
+## 터미널에서 바로 실행
+
+```bash
+git clone https://github.com/parkjui92/budget-review-open.git
+cd budget-review-open
+python3 scripts/review.py search 개인기초연구 --ministry 과학기술정보통신부
+python3 scripts/review.py budget examples/budget.csv
+python3 scripts/review.py settlement examples/settlement.csv --json
+python3 -m unittest discover -s tests
+```
+
+## 검증 범위
+
+- 예산안 5권과 결산 5권에서 목차와 본문 제목을 대조한 **1,003건**, 별도 상임위 공개 목차 **13건**을 검색할 수 있습니다. 2022~2026년을 포함하며 연도별 수록 범위가 다릅니다.
+- 검토보고서에 수록된 19개 부의 예산안과 결산에서 각각 한 행씩 총 38행을 검산했습니다. **28행 산술 일치, 5행 재확인, 5행 보류**입니다. 당시 기획재정부 표기를 보존했습니다. [부처별 질문](data/ministry.csv)은 현행 19개 행정각부와 기획예산처, 과거 기획재정부를 구분합니다.
+- 실제 자료의 이상 탐지율, 자동 집필 정확도, 집행의 적법성을 인증하는 시험은 아닙니다. 인공 변형 시험은 [결과표](docs/results.md)에 따로 적었습니다.
+- [공개판 검증 설계](docs/protocol.md)에 따라 원문과 교육자료는 배포 파일에서 제외했습니다. 입력은 공개 법령과 국회 검토보고서에 한정합니다.
+
+## 이용조건
+
+직접 작성한 코드와 설명에 [MIT](LICENSE)를 적용합니다. 법령, 국회 검토보고서와 제3자 자료의 권리 및 이용조건은 원출처에 따릅니다. 보고서 전문과 원래의 표·그림은 포함하지 않습니다. [오류 신고](https://github.com/parkjui92/budget-review-open/issues) 시에는 공개된 보고서의 연도·권·인쇄 쪽과 오류만 알려 주세요.
