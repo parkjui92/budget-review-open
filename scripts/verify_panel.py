@@ -3,7 +3,7 @@ import argparse
 from collections import Counter
 from pathlib import Path
 from panel import inputs, prompt, ROLES, load_decisions
-from year_trace import DATA, run, extract_batch, FINANCE
+from year_trace import topics, DATA, run, extract_batch, FINANCE
 from policy_compare import summary, index, LABELS
 from review import read_csv, ROOT, NOTICE
 from evidence import digest
@@ -61,6 +61,9 @@ def report():
         "반복 후보와 수동 기준 대조 · "+" · ".join(f"{k} {confusion[k]}" for k in ("TP","FP","FN","TN"))]
     for p in result["pairs"]:
         lines.append(f'- {p["earlier"]} → {p["later"]} · {p["status"]}')
+    for r in read_csv(DATA/"extra.csv"):
+        matched=bool(topics(r["summary1"]) & topics(r["summary2"]))
+        lines.append(f'- 추가 확인 {r["code"]} · 후보 {int(matched)} · 기준 {r["recurs"]}')
     return "\n".join(lines)
 
 

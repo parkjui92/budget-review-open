@@ -4,7 +4,7 @@ from decimal import Decimal
 import unittest
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
-from year_trace import series,track,num,extract_amounts,run,DATA
+from year_trace import topics, read_csv, series,track,num,extract_amounts,run,DATA
 from verify_panel import verify
 from policy_compare import count
 
@@ -93,3 +93,10 @@ class TraceTests(unittest.TestCase):
         nonzero=[p["changes"]["next_year_gap"] for p in result["pairs"] if p["changes"]["next_year_gap"]]
         self.assertEqual(nonzero,[22000,-5])
         self.assertEqual(len(result["amounts"]),24)
+
+    def test_extra_replay(self):
+        for row in read_csv(DATA/"extra.csv"):
+            observed=bool(topics(row["summary1"]) & topics(row["summary2"]))
+            self.assertEqual(observed,row["recurs"]=="1")
+        self.assertFalse(topics("사고율 증가") & topics("사고율 예측"))
+        self.assertFalse(topics("수요추계") & topics("수입액 전망"))

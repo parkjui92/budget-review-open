@@ -23,6 +23,8 @@ TOPICS = {
     "집행 지연·이월": r"실집행지연|사업지연|보조금이월|재이월",
     "정산 기한": r"정산.*(지연|적시|기한)",
     "수요 추계": r"수요(추계|예측|산정)",
+    "수입 추계": r"수입(?:액|계획)?(?:추계|전망|예측|추정)",
+    "보증사고율 추계": r"사고율(?:을|의)?(?:재)?(?:추정|예측|산정|추계)",
     "목표 미달": r"(성과|실적).*목표미달",
     "성과 측정": r"성과지표|사후(효과|평가)",
 }
@@ -161,6 +163,8 @@ def track(cases,issues,amounts,actions=(),links=(),metrics=()):
             else:
                 state="다른 대상의 유사 쟁점" if related else "반복 미확인"
             flags=[]
+            if any(not topics(x["issue"]) for x in records[a]+records[b]):
+                flags.append("분류되지 않은 원문 요구 있음 · 직접 대조")
             amounts_diff={}
             if a in amounts and b in amounts:
                 x,y=amounts[a],amounts[b]
