@@ -1,0 +1,9 @@
+.local/
+__pycache__/
+*.pyc
+.DS_Store
+.env*
+*.pdf
+*.hwp
+*.hwpx
+*.zip
