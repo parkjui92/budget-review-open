@@ -9,14 +9,14 @@ from review import NOTICE, read_csv
 
 DECISIONS = ("보완", "중복", "기각", "유보")
 KEY = re.compile(r"[A-Za-z][A-Za-z0-9_-]*")
-REF = re.compile(r"L[1-9]\d*")
+REF = re.compile(r"L[1-9]\d*(?:T[1-9]\d*)?")
 
 
 def packet(section, case, facts):
     if not KEY.fullmatch(case):
         raise ValueError("사례 번호 오류")
     src = section["source"]
-    valid = {b["id"]: b for b in section["blocks"]}
+    valid = {b["id"]: b for b in section["blocks"] + section.get("embedded", [])}
     chosen = {}
     for row in facts:
         if row["case"] != case:
@@ -54,7 +54,7 @@ def parse(text, case, valid):
             refs = [v.strip() for v in fields[0].split(",")]
             if set(refs)-valid or len(set(refs)) != len(refs):
                 raise ValueError(f"{case} 근거 확인 · {refs}")
-            inline = re.findall(r"(?<![A-Za-z0-9])L[0-9]+", " ".join(fields[1:]))
+            inline = re.findall(r"(?<![A-Za-z0-9])L[0-9]+(?:T[0-9]+)?", " ".join(fields[1:]))
             if set(inline)-valid:
                 raise ValueError(f"{case} 본문 근거 확인 · {inline}")
             refs = list(dict.fromkeys(refs+inline))
@@ -64,15 +64,31 @@ def parse(text, case, valid):
     return points
 
 
+def number_checks(point, facts):
+    """Show exact numeric tokens that need a source or independent recalculation."""
+    def numbers(s):
+        s = re.sub(r"L\d+(?:T\d+)?", "", s)
+        return set(re.findall(r"(?<!\d)\d+(?:\.\d+)?", re.sub(r"(?<=\d),(?=\d{3}(?!\d))", "", s)))
+    values = numbers(point["issue"]+" "+point["action"])
+    cited = set()
+    for ref in point["refs"]:
+        cited.update(numbers(facts[ref]))
+    return {v:[k for k,s in facts.items() if v in numbers(s)] for v in sorted(values-cited)
+            if len(v)>1}
+
+
 def reconcile(pack, draft, second, decisions=None):
     case, valid = pack["case"], set(pack["facts"])
     first = parse(draft,case,valid)
     other = parse(second,case,valid)
     if first == other:
         raise ValueError("두 의견이 완전히 동일합니다. 별도 작성 여부를 확인하세요")
+    for point in first+other:
+        point["verify_numbers"] = number_checks(point, pack["facts"])
     used = {ref for p in first for ref in p["refs"]}
     cited = used.copy()
     additions = []
+    supplements = []
     queue = []
     for n, point in enumerate(other,1):
         refs = set(point["refs"])
@@ -91,11 +107,12 @@ def reconcile(pack, draft, second, decisions=None):
                 if not refs:
                     raise ValueError("근거 없는 의견은 보완으로 채택할 수 없습니다")
                 additions.append(key)
+                supplements.append(dict(number=key,refs=point["refs"],text=reason))
         queue.append(item)
     if decisions is not None and set(decisions)!={p["number"] for p in queue}:
         raise ValueError("판정 대상이 다릅니다")
     return dict(notice=NOTICE,case=case,source=pack,original=first,review=queue,
-                uncited=sorted(valid-cited), accepted=additions,
+                uncited=sorted(valid-cited), accepted=additions, supplements=supplements,
                 inputs={name:digest(value.encode()) for name,value in
                         [("draft",draft),("second",second),
                          ("packet",json.dumps(pack,sort_keys=True,ensure_ascii=False))]})

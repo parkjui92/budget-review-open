@@ -1,6 +1,7 @@
 """Local extraction for committee report sections. No network or model calls."""
 import argparse
 from hashlib import sha256
+from html import escape
 from html.parser import HTMLParser
 import json
 from pathlib import Path
@@ -157,7 +158,7 @@ def extract(text, start, *, volume, page, subject, stop=None, original=None):
         raise ValueError("시작 행과 사업명이 다릅니다")
     source = dict(volume=volume, page=page, subject=subject, first=start, last=end,
                   sha256=original or digest(text.encode()), text_sha256=digest(text.encode()))
-    blocks, excluded, warnings = [], [], []
+    blocks, excluded, warnings, embedded = [], [], [], []
     overview = True
     unit = caption = ""
     i = start if TOP.match(lines[start-1]) else start-1
@@ -165,6 +166,19 @@ def extract(text, start, *, volume, page, subject, stop=None, original=None):
         line = lines[i].strip()
         a = i
         i += 1
+        if "<table" in line and not line.startswith("<table"):
+            pieces = re.findall(r"<table\b[^>]*>.*?</table>",line,flags=re.I)
+            if not pieces or len(pieces) != line.count("<table"):
+                raise ValueError(f"L{a+1} 인라인 표 경계 확인")
+            for idx, piece in enumerate(pieces,1):
+                rows = table([piece])
+                if PRIVATE.search(piece):
+                    excluded.append(dict(line=a+1,last=i,kind="inline",reason="민감정보 후보"))
+                    continue
+                embedded.append(dict(id=f"L{a+1}T{idx}", last=i, kind="inline", rows=rows,
+                                     overview=overview, unit="", caption="각주 표 · 별도 검수"))
+            warnings.append(f"L{a+1} 본문 내 표 {len(pieces)}개 · 원문 의견과 분리해 검수")
+            line = re.sub(r"<table\b[^>]*>.*?</table>", " ",line,flags=re.I)
         if not line or line.startswith("!["):
             continue
         if TOP.match(line) or re.match(r"^[가-힣]\.\s*검토\s*의견", line):
@@ -215,9 +229,11 @@ def extract(text, start, *, volume, page, subject, stop=None, original=None):
         blocks.append(dict(id=f"L{a+1}", last=i, kind=kind, overview=overview,
                            dates=list(dict.fromkeys(DATE.findall(cleaned))),
                            phases=[k for k,p in PHASES.items() if re.search(p,cleaned)], **body))
-    if not blocks:
+    if not blocks and not embedded:
         raise ValueError("수집된 사실 후보 없음")
-    return dict(notice=NOTICE, source=source, blocks=blocks, excluded=excluded, warnings=warnings, progress=progress(blocks))
+    if any(b["kind"]=="paragraph" and b["text"].startswith(("|","<tr")) for b in blocks):
+        warnings.append("표 경계 재검토 필요")
+    return dict(notice=NOTICE, source=source, blocks=blocks, embedded=embedded, excluded=excluded, warnings=warnings, progress=progress(blocks+embedded))
 
 
 def render(data):
@@ -229,12 +245,12 @@ def render(data):
         loc = event["ref"] + (f" 표 {event['row']}행" if event["row"] else "")
         lines.append(f"- {loc} · {', '.join(event['dates']) or '날짜 미확인'} · {', '.join(event['phases']) or '단계 미확인'}")
     lines += ["", "## 세부 근거", ""]
-    for b in data["blocks"]:
+    for b in data["blocks"] + data["embedded"]:
         lines.append("### " + b["id"])
         if "text" in b:
-            lines.append(b["text"])
+            lines.append(escape(b["text"]))
         else:
-            lines.append(b["caption"] + " " + b["unit"])
+            lines.append(escape(b["caption"] + " " + b["unit"]))
             lines.extend("    " + str(i) + "  " + " | ".join(r) for i,r in enumerate(b["rows"],1))
         lines.append("")
     lines.append("## 보류 및 확인")
